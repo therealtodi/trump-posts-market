@@ -25,7 +25,8 @@ def download_posts(force: bool = False) -> pd.DataFrame:
 def clean_text(raw) -> str:
     if not isinstance(raw, str):
         return ""
-    txt = html.unescape(TAG_RE.sub(" ", raw))
+    import ftfy
+    txt = ftfy.fix_text(html.unescape(TAG_RE.sub(" ", raw)))     # repairs "â€™"-type encoding errors
     txt = URL_RE.sub(" ", txt)
     return re.sub(r"\s+", " ", txt).strip()
 

@@ -52,22 +52,28 @@ def topic_bars(bt):
     _save(fig, "fig3_topics.png")
 
 
-def truthfefe(ev, rnd):
-    m = ev.groupby(ev.day.dt.to_period("Q"))["large_any"].agg(["mean", "size"])
-    base = rnd["large_any"].mean()
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    x = m.index.astype(str)
-    ax.plot(x, 100 * m["mean"], color=BLUE, marker="o", ms=5, label="Posts")
-    ax.axhline(100 * base, color=GREY, ls="--", lw=1.5, label="Random times")
-    ax.set_ylabel("Large-move rate, %")
-    ax.set_title("A 'Truthfefe' index: share of posts followed by a large move, by quarter")
-    ax.legend()
-    _save(fig, "fig4_truthfefe.png")
+def truthfefe(dec):
+    """Large-move rate after posts, by half-year: are markets learning to ignore the posts?"""
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    x = np.arange(len(dec)); w = 0.26
+    for k, (col, colr, lab) in enumerate([("large_rate_random", GREY, "Random times"),
+                                          ("large_rate_all", BLUE, "All posts"),
+                                          ("large_rate_announcements", ORANGE, "Announcement-like posts")]):
+        ax.bar(x + (k - 1) * w, 100 * dec[col], width=w - 0.03, color=colr, label=lab)
+    for i, n in enumerate(dec.n_announcements):
+        ax.text(i + w, 100 * dec.large_rate_announcements.iloc[i] + 0.4, f"n={n}", ha="center", fontsize=7.5, color=INK2)
+    ax.set_xticks(x); ax.set_xticklabels(dec.period)
+    ax.set_ylabel(f"Share of large S&P moves within {C.MAIN_HORIZON} min, %")
+    ax.set_title("Do markets still react? Large-move rate by half-year")
+    ax.set_ylim(0, 100 * dec[["large_rate_random", "large_rate_all", "large_rate_announcements"]].max().max() * 1.35)
+    ax.legend(fontsize=8, ncol=3, loc="upper center"); ax.grid(axis="x", visible=False)
+    _save(fig, "fig4_decay.png")
 
 
 def roc_calibration(pred, target):
     fig, axs = plt.subplots(1, 2, figsize=(9, 3.8))
-    names = {"logit_market": ("Logit, market only", GREY), "logit_full": ("Logit, market + text", AQUA),
+    names = {"logit_market": ("Logit, market only", GREY), "logit_text": ("Logit, text only", "#ee7fac"),
+             "logit_full": ("Logit, market + text", AQUA),
              "rf_full": ("Random forest", ORANGE), "xgb_full": ("XGBoost", BLUE)}
     from sklearn.metrics import roc_auc_score
     for k, (lab, col) in names.items():
@@ -133,14 +139,18 @@ def examples(ev, g, n=3, keywords=None):
     if keywords:
         cand = cand[cand.text.str.lower().str.contains("|".join(keywords))]
     cand = cand.reindex(cand[z].abs().sort_values(ascending=False).index).head(n)
-    fig, axs = plt.subplots(1, len(cand), figsize=(4 * len(cand), 3.4), squeeze=False)
+    fig, axs = plt.subplots(1, len(cand), figsize=(4.6 * len(cand), 4.2), squeeze=False)
     for ax, (_, e) in zip(axs[0], cand.iterrows()):
         i = g.day_pos[e.day]; m = int(e.m0)
         a, b = max(0, m - 30), min(N_MIN, m + 60)
         path = 1e4 * (g.L[i, a:b + 1] - g.L[i, m])
         ax.plot(np.arange(a, b + 1) - m, path, color=BLUE)
         ax.axvline(0, color=ORANGE, lw=1.2, ls="--")
-        txt = e.text if len(e.text) < 110 else e.text[:107] + "..."
-        ax.set_title(f"{e.ts:%d %b %Y %H:%M} ET\n“{txt}”", fontsize=7.5, loc="left", wrap=True)
+        import textwrap
+        txt = e.text if len(e.text) < 160 else e.text[:157] + "..."
+        txt = "\n".join(textwrap.wrap("\u201c" + txt + "\u201d", 55))
+        move = 1e4 * e[f"r_{C.PRIMARY_ASSET}_{C.MAIN_HORIZON}"]
+        ax.set_title(f"{e.ts:%d %b %Y, %H:%M} ET  |  30-min move {move:+.0f} bps", fontsize=9.5, loc="left", fontweight="bold")
+        ax.text(0.0, -0.27, txt, transform=ax.transAxes, fontsize=8, va="top", color=INK2)
         ax.set_xlabel("Minutes from post"); ax.set_ylabel("SPY, bps vs post time")
     _save(fig, "fig1_examples.png")

@@ -16,20 +16,25 @@ import pandas as pd
 from . import config as C
 
 N_MIN = 390          # minutes in the regular session
+OPEN_MIN = 9 * 60 + 30
 LOOKBACK = 20        # days used for the "normal" variance
 
 
 class Grid:
     """Prices of one asset as a (days x 391) matrix of log prices at minute ends 0..390."""
 
-    def __init__(self, px: pd.Series):
+    def __init__(self, px: pd.Series, open_min=OPEN_MIN, n_min=N_MIN):
+        """open_min: session start in minutes after midnight (New York); n_min: session length.
+        Regular session 9:30-16:00 by default; 4:00-20:00 (240, 960) for extended hours."""
+        self.open_min, self.n = open_min, n_min
         px = px.dropna()
         t = px.index
         day = t.normalize().tz_localize(None)
-        minute = (t.hour * 60 + t.minute) - (9 * 60 + 30)
+        minute = (t.hour * 60 + t.minute) - open_min
         df = pd.DataFrame({"day": day, "m": minute, "lp": np.log(px.values)})
+        df = df[(df.m >= 0) & (df.m <= n_min)]
         mat = df.pivot_table(index="day", columns="m", values="lp", aggfunc="last")
-        mat = mat.reindex(columns=range(0, N_MIN + 1))
+        mat = mat.reindex(columns=range(0, n_min + 1))
         mat = mat.ffill(axis=1)
         mat[0] = mat[0].fillna(mat[1])                       # opening level when missing
         self.days = mat.index
@@ -39,8 +44,8 @@ class Grid:
         self.R2cum = np.concatenate([np.zeros((len(ret), 1)), np.cumsum(ret ** 2, axis=1)], axis=1)
         self.absret = np.concatenate([np.zeros((len(ret), 1)), np.abs(ret)], axis=1)
         # cumulative over days, to average the previous LOOKBACK days in O(1)
-        self.R2cc = np.vstack([np.zeros((1, N_MIN + 1)), np.cumsum(self.R2cum, axis=0)])
-        self.ABScc = np.vstack([np.zeros((1, N_MIN + 1)), np.cumsum(self.absret, axis=0)])
+        self.R2cc = np.vstack([np.zeros((1, n_min + 1)), np.cumsum(self.R2cum, axis=0)])
+        self.ABScc = np.vstack([np.zeros((1, n_min + 1)), np.cumsum(self.absret, axis=0)])
         self.day_pos = {d: i for i, d in enumerate(self.days)}
 
     def normal_var(self, i, a, b):
@@ -56,22 +61,23 @@ class Grid:
         return (self.ABScc[i, m] - self.ABScc[i - LOOKBACK, m]) / LOOKBACK
 
 
-def to_minute(ts: pd.Series, latency=C.LATENCY_MIN):
+def to_minute(ts: pd.Series, latency=C.LATENCY_MIN, open_min=OPEN_MIN):
     """Session day and first full minute at which a trader could act on the post."""
     t = ts + pd.Timedelta(minutes=latency)
     t = t.dt.tz_convert("UTC").dt.ceil("min").dt.tz_convert(C.TZ)   # round in UTC: no DST ambiguity
     day = t.dt.normalize().dt.tz_localize(None)
-    m = (t.dt.hour * 60 + t.dt.minute) - (9 * 60 + 30)
+    m = (t.dt.hour * 60 + t.dt.minute) - open_min
     return day, m
 
 
 def reactions(times: pd.DataFrame, grids: dict, horizons=C.HORIZONS) -> pd.DataFrame:
     """Returns, z-scores and pre-event market state for each row of `times` (columns: ts)."""
-    day, m0 = to_minute(times["ts"])
+    g0 = next(iter(grids.values()))
+    day, m0 = to_minute(times["ts"], open_min=g0.open_min)
     out = times.copy()
     out["day"], out["m0"] = day.values, m0.values
     maxh = max(horizons)
-    in_session = (out.m0 >= 1) & (out.m0 + maxh <= N_MIN) & (out.ts.dt.dayofweek < 5)
+    in_session = (out.m0 >= 1) & (out.m0 + maxh <= g0.n) & (out.ts.dt.dayofweek < 5)
     out = out[in_session].copy()
     for name, g in grids.items():
         pos = out["day"].map(g.day_pos)
@@ -117,28 +123,28 @@ def random_times(events: pd.DataFrame, grid: Grid, n=None, exclude=(-30, 60), se
     rng = np.random.default_rng(seed)
     n = n or len(events)
     busy = {}
-    d, m = to_minute(events["ts"], latency=0)
+    d, m = to_minute(events["ts"], latency=0, open_min=grid.open_min)
     for dd, mm in zip(d, m):
         busy.setdefault(dd, []).append(mm)
     days = [x for x in grid.days[LOOKBACK:]]
     out = []
     while len(out) < n:
         dd = days[rng.integers(len(days))]
-        mm = int(rng.integers(1, N_MIN - max(C.HORIZONS)))
+        mm = int(rng.integers(1, grid.n - max(C.HORIZONS)))
         if any(exclude[0] <= mm - b <= exclude[1] for b in busy.get(dd, [])):
             continue
-        out.append(pd.Timestamp(dd, tz=C.TZ) + pd.Timedelta(hours=9, minutes=30 + mm - C.LATENCY_MIN))
+        out.append(pd.Timestamp(dd, tz=C.TZ) + pd.Timedelta(minutes=grid.open_min + mm - C.LATENCY_MIN))
     return pd.DataFrame({"ts": pd.to_datetime(out).tz_convert(C.TZ) if pd.to_datetime(out).tz else pd.to_datetime(out)})
 
 
 def abnormal_abs_path(times: pd.DataFrame, g: Grid, before=30, after=60) -> pd.DataFrame:
     """Average |1-min return| relative to its normal level, minute by minute around t0."""
-    day, m0 = to_minute(times["ts"])
+    day, m0 = to_minute(times["ts"], open_min=g.open_min)
     ks = np.arange(-before, after + 1)
     rows = []
     for dd, m in zip(day, m0):
         i = g.day_pos.get(dd)
-        if i is None or i < LOOKBACK or m - before < 1 or m + after > N_MIN:
+        if i is None or i < LOOKBACK or m - before < 1 or m + after > g.n:
             continue
         vals = []
         for k in ks:

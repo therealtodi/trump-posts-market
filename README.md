@@ -20,10 +20,26 @@ python -m src.pipeline alpaca        # full run with 1-minute prices from Alpaca
 Or open `capstone.ipynb` in Google Colab and run all cells. The notebook clones the repository,
 installs the requirements and reproduces every table and figure of the manuscript.
 
-To run without an Alpaca account, the processed datasets in `data/processed/` (events, text
-features, out-of-sample predictions) let the notebook rebuild every table and figure from the
-modelling step onwards. To re-download prices, create a free Alpaca account and set
-`APCA_API_KEY_ID` and `APCA_API_SECRET_KEY` as environment variables.
+No account is needed: the repository contains a frozen copy of the inputs used in the paper
+(`data/raw/`: the post archive downloaded on 6 December 2026 and 1-minute prices from Alpaca), so
+the run is exactly reproducible. To re-download prices instead, delete `data/raw/prices_*.parquet`,
+create a free Alpaca account and set `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`.
+Runtime: about 10 minutes on a Colab CPU (the two language models run once and are cached).
+
+## Main results
+
+- On average a post does not move markets: in regular hours, large 30-minute moves in the S&P 500 ETF
+  are as frequent after posts as at random times (6.3% vs 6.3%).
+- Announcement-like posts (concrete policy actions: tariffs, pauses, sanctions, deals) are the
+  exception: large-move rates are 1.4 times the random rate for equities and 2.2 times for long
+  Treasuries (95% interval excludes zero for Treasuries), and abnormal volatility triples in the
+  first minute (Figure 2). The effect is concentrated in 2025 H1 and 2026 H1 and vanishes in 2026 H2.
+- Predicting turbulence: the state of the market just before the post (recent volatility, VIX)
+  gives an out-of-sample AUC of 0.71. Adding text does not improve it significantly; text-only
+  models fail out of sample (AUC 0.40), a sign of overfitting to regime-specific topics.
+- Economic value: cutting equity exposure for 30 minutes after alerts lowers the Sharpe ratio
+  (1.51 to 1.18 for the model, 1.44 for a simple announcement rule) because flagged windows were,
+  on average, rebounds. Trading the direction of the move is not profitable.
 
 ## Data sources
 

@@ -18,6 +18,7 @@ from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import silhouette_score
 
+from . import analysis as AN
 from . import backtest as B
 from . import config as C
 from . import data_posts as P
@@ -125,8 +126,22 @@ def main(source="alpaca"):
     mkt = ev[(ev.action_language == 1) | (ev.announce_sim >= ev.announce_sim.quantile(0.9))]
     path_mkt = E.abnormal_abs_path(mkt, grids[C.PRIMARY_ASSET])
     F.event_path(path_posts, path_rnd, path_mkt)
+    tests = pd.concat([AN.event_tests(ev, rnd, asset=a, label=f"{a} regular hours") for a in grids])
+    tests.to_csv(C.TABLES / "event_tests.csv", index=False)
+    res["event_tests"] = tests.round(4).to_dict("records")
+    dec = AN.decay(ev, rnd); dec.to_csv(C.TABLES / "decay.csv", index=False)
+    F.truthfefe(dec)
+    res["decay"] = dec.round(4).to_dict("records")
+    allh = C.DATA_RAW / "prices_alpaca_1min_allhours.parquet"
+    if allh.exists():
+        print("   extended hours check")
+        evall = P.group_bursts(P.prepare_posts(P.download_posts()))
+        eall = T.embeddings(evall.text)
+        evall = pd.concat([evall, T.action_features(evall.text, eall)], axis=1)
+        ext, _ = AN.extended_hours(evall, pd.read_parquet(allh))
+        ext.to_csv(C.TABLES / "event_tests_extended_hours.csv", index=False)
+        res["extended_hours"] = ext.round(4).to_dict("records")
     F.topic_bars(bytopic)
-    F.truthfefe(ev, rnd)
     res["n_events"] = len(ev); res["n_placebo"] = len(rnd)
     res["event_study"] = es.to_dict("records")
 
@@ -147,13 +162,17 @@ def main(source="alpaca"):
     res["boot_xgb_vs_logit_market"] = M.block_bootstrap_auc_diff(pred, TARGET, "xgb_full", "logit_market")
     res["boot_xgb_vs_logit_full"] = M.block_bootstrap_auc_diff(pred, TARGET, "xgb_full", "logit_full")
     res["boot_logit_full_vs_market"] = M.block_bootstrap_auc_diff(pred, TARGET, "logit_full", "logit_market")
+    res["boot_logit_announce_vs_market"] = M.block_bootstrap_auc_diff(pred, TARGET, "logit_announce", "logit_market")
+    res["boot_rf_vs_logit_market"] = M.block_bootstrap_auc_diff(pred, TARGET, "rf_full", "logit_market")
     # robustness: by year, other targets
     rob = []
     for y in sorted(pred.day.dt.year.unique()):
         s = M.score_table(pred[pred.day.dt.year == y], TARGET); s["subset"] = f"year {y}"; rob.append(s)
-    for tgt in ["large_any"] + [f"large_{a}" for a in C.ASSETS if a != C.PRIMARY_ASSET and f"large_{a}" in ev]:
+    ev["large_surprise"] = ((ev[f"z_{C.PRIMARY_ASSET}_{C.MAIN_HORIZON}"].abs()
+                             / np.sqrt(np.exp(ev[f"pre_logvol_{C.PRIMARY_ASSET}"]))) > C.LARGE_MOVE_Z).astype(int)
+    for tgt in ["large_surprise", "large_any"] + [f"large_{a}" for a in C.ASSETS if a != C.PRIMARY_ASSET and f"large_{a}" in ev]:
         if ev[tgt].sum() > 30:
-            pt = M.walk_forward(ev, emb, tgt, models=["logit_market", "xgb_full"])
+            pt = M.walk_forward(ev, emb, tgt, models=["logit_market", "logit_text", "xgb_full"])
             s = M.score_table(pt, tgt); s["subset"] = f"target {tgt}"; rob.append(s)
     rob = pd.concat(rob); rob.to_csv(C.TABLES / "robustness.csv", index=False)
     F.roc_calibration(pred, TARGET)
@@ -174,7 +193,9 @@ def main(source="alpaca"):
     alert = evp.p_xgb_full > evp.thr_xgb_full
     alert_mkt = evp.p_logit_market > evp.thr_logit_market
     rows = {}
+    ann_rule = evp.action_language == 1
     for name, a in [("Always invested", evp.iloc[0:0]), ("De-risk every post", evp),
+                    ("De-risk announcements (simple rule)", evp[ann_rule]),
                     ("De-risk market-only model", evp[alert_mkt]), ("De-risk AI model", evp[alert])]:
         d, to = B.run(g, days, a); rows[name] = B.stats(d, to); rows[name]["n_alerts"] = len(a)
         if name == "De-risk AI model": daily_ai = d
@@ -190,8 +211,11 @@ def main(source="alpaca"):
     res["backtest"] = bt.round(4).to_dict("index")
     res["random_sharpe_pct_below_ai"] = float(np.mean(np.array(rand_sh) < rows["De-risk AI model"]["sharpe"]))
     risk = B.event_window_risk(evp, alert); risk.to_csv(C.TABLES / "event_window_risk.csv")
+    risk_ann = B.event_window_risk(evp, ann_rule); risk_ann.to_csv(C.TABLES / "event_window_risk_announcements.csv")
+    res["event_window_risk_announcements"] = risk_ann.to_dict()
     res["event_window_risk"] = risk.to_dict()
     res["directional_tone"] = B.directional(evp, alert, evp["tone"])
+    res["directional_tone_announcements"] = B.directional(evp, ann_rule, evp["tone"])
     F.backtest_plot(daily_bh, daily_ai, evp, alert)
 
     F.examples(ev, grids[C.PRIMARY_ASSET])

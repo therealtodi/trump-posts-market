@@ -1,5 +1,6 @@
-data/raw/
 __pycache__/
 *.pyc
 alpaca_keys.txt
 .env
+data/processed/emb_*.npy
+data/processed/tone_*.csv

@@ -1,8 +1,10 @@
 """Prediction of large market moves after a post, with walk-forward validation.
 
 Models (Lectures 2 and 3):
-  logit_market : logistic regression on market-state features only (does the post matter at all?)
-  logit_full   : logistic regression with ridge (L2) penalty on market + text features (benchmark)
+  logit_market : logistic regression on market-state features only (what the market already tells us)
+  logit_text   : logistic regression with ridge penalty on text features only (what reading the post tells us)
+  logit_announce: market state + the two announcement-detector features only (a parsimonious text model)
+  logit_full   : logistic regression with ridge (L2) penalty on market + all text features
   rf_full      : random forest (bagging of deep trees, random feature subsets)
   xgb_full     : gradient boosting (shallow trees in sequence, early stopping)
 
@@ -67,7 +69,7 @@ def fit_predict(name, Xtr, ytr, Xte):
 
 def walk_forward(ev: pd.DataFrame, emb: np.ndarray, target: str, models=None):
     """Out-of-sample probabilities for every event from FIRST_TEST_MONTH onwards."""
-    models = models or ["logit_market", "logit_full", "rf_full", "xgb_full"]
+    models = models or ["logit_market", "logit_text", "logit_announce", "logit_full", "rf_full", "xgb_full"]
     ev = ev.reset_index(drop=True)
     month = ev["day"].dt.to_period("M")
     test_months = sorted(m for m in month.unique() if m >= pd.Period(C.FIRST_TEST_MONTH))
@@ -85,9 +87,11 @@ def walk_forward(ev: pd.DataFrame, emb: np.ndarray, target: str, models=None):
         out = base_te[["ts", "day", target]].copy()
         out["month"] = str(tm)
         for name in models:
-            cols = mk if name.endswith("market") else mk + tx
+            small = name.endswith(("market", "announce"))
+            cols = (mk if name.endswith("market") else mk + ["action_language", "announce_sim"] if name.endswith("announce")
+                    else tx if name.endswith("text") else mk + tx)
             Xtr = base_tr[cols].copy(); Xte = base_te[cols].copy()
-            if not name.endswith("market"):
+            if not small:
                 Xtr = pd.concat([Xtr, ptr], axis=1); Xte = pd.concat([Xte, pte], axis=1)
             Xtr, Xte = Xtr.astype(float), Xte.astype(float)
             med = Xtr.median()

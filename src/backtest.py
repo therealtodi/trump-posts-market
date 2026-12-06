@@ -34,7 +34,7 @@ def run(g: Grid, days, alerts: pd.DataFrame, horizon=C.MAIN_HORIZON, exposure=C.
         i = dpos.get(d)
         if i is None:
             continue
-        E[i, m:min(m + horizon, N_MIN)] = exposure       # E[:, j] applies to the return of minute j+1
+        E[i, m:min(m + horizon, g.n)] = exposure       # E[:, j] applies to the return of minute j+1
     dE = np.abs(np.diff(np.concatenate([np.ones((len(E), 1)), E, np.ones((len(E), 1))], axis=1), axis=1)).sum(1)
     daily = gap + (E * R).sum(1) - dE * cost_bps / 1e4
     return pd.Series(daily, index=pd.DatetimeIndex(dlist)), dE.sum()
@@ -55,9 +55,9 @@ def event_window_risk(ev, mask, asset=C.PRIMARY_ASSET, h=C.MAIN_HORIZON):
     z = ev[f"z_{asset}_{h}"]
     r = ev[f"r_{asset}_{h}"] * 1e4
     return pd.DataFrame({
-        "flagged": [mask.sum(), r[mask].abs().mean(), r[mask].std(), (z[mask].abs() > C.LARGE_MOVE_Z).mean()],
-        "not_flagged": [(~mask).sum(), r[~mask].abs().mean(), r[~mask].std(), (z[~mask].abs() > C.LARGE_MOVE_Z).mean()],
-    }, index=["events", "mean_|ret|_bps", "sd_ret_bps", "share_large_moves"])
+        "flagged": [mask.sum(), r[mask].mean(), r[mask].abs().mean(), r[mask].std(), (z[mask].abs() > C.LARGE_MOVE_Z).mean()],
+        "not_flagged": [(~mask).sum(), r[~mask].mean(), r[~mask].abs().mean(), r[~mask].std(), (z[~mask].abs() > C.LARGE_MOVE_Z).mean()],
+    }, index=["events", "mean_ret_bps", "mean_|ret|_bps", "sd_ret_bps", "share_large_moves"])
 
 
 def directional(ev, mask, signal, asset=C.PRIMARY_ASSET, h=C.MAIN_HORIZON, cost_bps=C.COST_BPS):
