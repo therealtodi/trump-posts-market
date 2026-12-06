@@ -24,7 +24,7 @@ No account is needed: the repository contains a frozen copy of the inputs used i
 (`data/raw/`: the post archive downloaded on 6 December 2026 and 1-minute prices from Alpaca), so
 the run is exactly reproducible. To re-download prices instead, delete `data/raw/prices_*.parquet`,
 create a free Alpaca account and set `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`.
-Runtime: about 5 minutes on a free Colab CPU. The outputs of the two pre-trained language models are cached in
+Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The outputs of the two pre-trained language models are cached in
 `data/processed/` (deterministic; set `RECOMPUTE_TEXT=1` to recompute them, about 20 extra minutes on CPU).
 
 ## Main results
