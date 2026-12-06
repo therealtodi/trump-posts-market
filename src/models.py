@@ -170,3 +170,58 @@ def interpret(ev, emb, target, split_date, groups=True):
         rows.append({"group": name, "auc_drop": np.mean(drops), "sd": np.std(drops)})
     imp = pd.DataFrame(rows).sort_values("auc_drop", ascending=False)
     return m, Xte, yte, p, base, imp
+
+
+GRIDS = {
+    "rf_full": [{"min_samples_leaf": l, "max_features": f} for l in (10, 20, 50) for f in ("sqrt", 0.3)],
+    "xgb_full": [{"max_depth": d, "learning_rate": lr} for d in (2, 3, 4) for lr in (0.03, 0.1)],
+}
+
+
+def tuned_walk_forward(ev, emb, target, names=("rf_full", "xgb_full")):
+    """Walk-forward with hyperparameters chosen inside each training set (Lecture 3).
+
+    For every test month, each grid point is fitted on the first 80% of the training events and
+    scored (AUC) on the most recent 20%, a validation fold that precedes the test month. The best
+    point is refitted on the whole training set and used once on the test month.
+    """
+    ev = ev.reset_index(drop=True)
+    month = ev["day"].dt.to_period("M")
+    test_months = sorted(m for m in month.unique() if m >= pd.Period(C.FIRST_TEST_MONTH))
+    cols = market_cols(ev) + text_cols(ev)
+    preds, chosen = [], []
+    for tm in test_months:
+        te = month == tm
+        tr = ev["day"] < tm.to_timestamp() - pd.Timedelta(days=C.EMBARGO_DAYS)
+        if te.sum() == 0 or ev.loc[tr, target].sum() < 10:
+            continue
+        ptr, pte, _ = add_pca(emb[tr.values], emb[te.values])
+        Xtr = pd.concat([ev.loc[tr, cols].reset_index(drop=True), ptr], axis=1).astype(float)
+        Xte = pd.concat([ev.loc[te, cols].reset_index(drop=True), pte], axis=1).astype(float)
+        med = Xtr.median(); Xtr, Xte = Xtr.fillna(med), Xte.fillna(med)
+        ytr = ev.loc[tr, target].reset_index(drop=True)
+        cut = int(len(Xtr) * 0.8)
+        out = ev.loc[te, ["ts", "day", target]].reset_index(drop=True)
+        for name in names:
+            best, best_auc = None, -1
+            for params in GRIDS[name]:
+                m = make_model(name); m.set_params(**params)
+                if ytr.iloc[cut:].nunique() < 2:
+                    break
+                if name.startswith("xgb"):
+                    c2 = int(cut * 0.8)
+                    m.fit(Xtr.iloc[:c2], ytr.iloc[:c2], eval_set=[(Xtr.iloc[c2:cut], ytr.iloc[c2:cut])], verbose=False)
+                else:
+                    m.fit(Xtr.iloc[:cut], ytr.iloc[:cut])
+                auc = roc_auc_score(ytr.iloc[cut:], m.predict_proba(Xtr.iloc[cut:])[:, 1])
+                if auc > best_auc:
+                    best, best_auc = params, auc
+            m = make_model(name); m.set_params(**(best or {}))
+            if name.startswith("xgb"):
+                m.fit(Xtr.iloc[:cut], ytr.iloc[:cut], eval_set=[(Xtr.iloc[cut:], ytr.iloc[cut:])], verbose=False)
+            else:
+                m.fit(Xtr, ytr)
+            out[f"p_{name}_tuned"] = m.predict_proba(Xte)[:, 1]
+            chosen.append({"month": str(tm), "model": name, **(best or {}), "val_auc": best_auc})
+        preds.append(out)
+    return pd.concat(preds, ignore_index=True), pd.DataFrame(chosen)

@@ -174,7 +174,12 @@ def main(source="alpaca"):
         if ev[tgt].sum() > 30:
             pt = M.walk_forward(ev, emb, tgt, models=["logit_market", "logit_text", "xgb_full"])
             s = M.score_table(pt, tgt); s["subset"] = f"target {tgt}"; rob.append(s)
+    print("   tuned models (hyperparameters chosen on a validation fold inside each training set)")
+    tp, chosen = M.tuned_walk_forward(ev, emb, TARGET)
+    chosen.to_csv(C.TABLES / "tuning_choices.csv", index=False)
+    s = M.score_table(tp, TARGET); s["subset"] = "tuned hyperparameters"; rob.append(s)
     rob = pd.concat(rob); rob.to_csv(C.TABLES / "robustness.csv", index=False)
+    res["tuned"] = s.round(4).to_dict("records")
     F.roc_calibration(pred, TARGET)
 
     print("   interpretation")

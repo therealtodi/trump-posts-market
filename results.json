@@ -611,6 +611,26 @@
     "hi": 0.1434546605428959,
     "p_le_0": 0.088
   },
+  "tuned": [
+    {
+      "model": "rf_full_tuned",
+      "AUC": 0.7571,
+      "PR_AUC": 0.2462,
+      "Brier": 0.0497,
+      "base_rate": 0.0569,
+      "n": 598,
+      "subset": "tuned hyperparameters"
+    },
+    {
+      "model": "xgb_full_tuned",
+      "AUC": 0.7318,
+      "PR_AUC": 0.1486,
+      "Brier": 0.0517,
+      "base_rate": 0.0569,
+      "n": 598,
+      "subset": "tuned hyperparameters"
+    }
+  ],
   "interpret_auc_test": 0.7783188405797101,
   "backtest": {
     "Always invested": {

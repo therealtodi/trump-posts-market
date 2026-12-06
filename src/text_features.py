@@ -10,6 +10,7 @@ Three layers, from the simplest to the richest:
     Embeddings capture WHAT a post is about but not its direction ("raise" vs "cut" tariffs
     look alike, Lab 10.2), which is why tone and topic flags are added.
 """
+import os
 import re
 
 import numpy as np
@@ -92,7 +93,7 @@ def _key(text):
 def embeddings(text: pd.Series, cache_name="emb_minilm.npy", batch_size=64) -> np.ndarray:
     """Cached by a hash of the texts, so a change in the events never reuses stale vectors."""
     path = C.DATA_PROC / cache_name.replace(".npy", f"_{_key(text)}.npy")
-    if path.exists():
+    if path.exists() and not os.environ.get("RECOMPUTE_TEXT"):
         return np.load(path)
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(C.EMBED_MODEL, device="cpu")
@@ -104,7 +105,7 @@ def embeddings(text: pd.Series, cache_name="emb_minilm.npy", batch_size=64) -> n
 def finbert_tone(text: pd.Series, cache_name="tone_finbert.csv", batch_size=32) -> pd.DataFrame:
     """P(positive) - P(negative) from FinBERT, on the first 512 tokens of each event text."""
     path = C.DATA_PROC / cache_name.replace(".csv", f"_{_key(text)}.csv")
-    if path.exists():
+    if path.exists() and not os.environ.get("RECOMPUTE_TEXT"):
         t = pd.read_csv(path)
         t.index = text.index
         return t
