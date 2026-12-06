@@ -1,0 +1,146 @@
+"""Figures for the manuscript and the slides (static PNG, 200 dpi)."""
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import roc_curve
+
+from . import config as C
+
+BLUE, ORANGE, AQUA, GREY, INK, INK2 = "#257de0", "#f47230", "#00b894", "#9a9a9a", "#191919", "#666666"
+plt.rcParams.update({
+    "figure.dpi": 110, "savefig.dpi": 200, "font.size": 10, "axes.titlesize": 11,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#bbbbbb",
+    "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "axes.grid": True,
+    "grid.color": "#ececec", "grid.linewidth": 0.8, "legend.frameon": False, "lines.linewidth": 2,
+})
+
+
+def _save(fig, name):
+    fig.tight_layout()
+    fig.savefig(C.FIGURES / name, bbox_inches="tight")
+    plt.close(fig)
+
+
+def event_path(posts, rnd, mkt):
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    for d, col, lab in [(rnd, GREY, "Random times (placebo)"), (posts, BLUE, "All posts"),
+                        (mkt, ORANGE, "Announcement-like posts")]:
+        ax.plot(d.k, d["mean"], color=col, label=lab)
+        ax.fill_between(d.k, d["mean"] - 1.96 * d.se, d["mean"] + 1.96 * d.se, color=col, alpha=0.12, lw=0)
+    ax.axvline(0, color=INK2, lw=1, ls="--")
+    ax.axhline(1, color="#cccccc", lw=1)
+    ax.set_xlabel("Minutes relative to the first tradable minute after the post")
+    ax.set_ylabel("|1-min return| / normal level")
+    ax.set_title("S&P 500 ETF: abnormal absolute returns around posts")
+    ax.legend(loc="upper left")
+    _save(fig, "fig2_event_path.png")
+
+
+def topic_bars(bt):
+    d = bt[bt.n >= 20].sort_values("large_any")       # too few events give unreliable rates
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    cols = [GREY if t == "random times" else BLUE for t in d.topic]
+    ax.barh(d.topic.str.replace("_", " "), 100 * d.large_any, color=cols, height=0.6)
+    for y, (v, n) in enumerate(zip(d.large_any, d.n)):
+        ax.text(100 * v + 0.3, y, f"{100*v:.1f}%  (n={n:,})", va="center", fontsize=8, color=INK2)
+    ax.set_xlabel(f"Share of events followed by a large move (|z| > {C.LARGE_MOVE_Z}) in any market within {C.MAIN_HORIZON} min, %")
+    ax.set_title("Which posts move markets?")
+    ax.grid(axis="y", visible=False)
+    _save(fig, "fig3_topics.png")
+
+
+def truthfefe(ev, rnd):
+    m = ev.groupby(ev.day.dt.to_period("Q"))["large_any"].agg(["mean", "size"])
+    base = rnd["large_any"].mean()
+    fig, ax = plt.subplots(figsize=(7, 3.2))
+    x = m.index.astype(str)
+    ax.plot(x, 100 * m["mean"], color=BLUE, marker="o", ms=5, label="Posts")
+    ax.axhline(100 * base, color=GREY, ls="--", lw=1.5, label="Random times")
+    ax.set_ylabel("Large-move rate, %")
+    ax.set_title("A 'Truthfefe' index: share of posts followed by a large move, by quarter")
+    ax.legend()
+    _save(fig, "fig4_truthfefe.png")
+
+
+def roc_calibration(pred, target):
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.8))
+    names = {"logit_market": ("Logit, market only", GREY), "logit_full": ("Logit, market + text", AQUA),
+             "rf_full": ("Random forest", ORANGE), "xgb_full": ("XGBoost", BLUE)}
+    from sklearn.metrics import roc_auc_score
+    for k, (lab, col) in names.items():
+        if f"p_{k}" not in pred:
+            continue
+        fpr, tpr, _ = roc_curve(pred[target], pred[f"p_{k}"])
+        axs[0].plot(fpr, tpr, color=col, label=f"{lab} (AUC {roc_auc_score(pred[target], pred[f'p_{k}']):.2f})")
+    axs[0].plot([0, 1], [0, 1], color="#cccccc", lw=1)
+    axs[0].set_xlabel("False positive rate"); axs[0].set_ylabel("True positive rate")
+    axs[0].set_title("Out-of-sample ROC (walk-forward)"); axs[0].legend(fontsize=8, loc="lower right")
+    for k in ["logit_full", "xgb_full"]:
+        lab, col = names[k]
+        fp, mp = calibration_curve(pred[target], pred[f"p_{k}"], n_bins=8, strategy="quantile")
+        axs[1].plot(mp, fp, marker="o", ms=5, color=col, label=lab)
+    lim = max(0.05, pred[[c for c in pred if c.startswith("p_")]].quantile(0.99).max())
+    axs[1].plot([0, lim], [0, lim], color="#cccccc", lw=1)
+    axs[1].set_xlabel("Predicted probability"); axs[1].set_ylabel("Observed frequency")
+    axs[1].set_title("Calibration"); axs[1].legend(fontsize=8)
+    _save(fig, "fig5_roc_calibration.png")
+
+
+def importance(imp):
+    d = imp.sort_values("auc_drop")
+    fig, ax = plt.subplots(figsize=(7, 3))
+    ax.barh(d.group, d.auc_drop, xerr=d.sd, color=BLUE, height=0.55, error_kw={"ecolor": INK2, "lw": 1})
+    ax.axvline(0, color=INK2, lw=1)
+    ax.set_xlabel("Fall in test AUC when the group is shuffled")
+    ax.set_title("What the model relies on (group permutation importance)")
+    ax.grid(axis="y", visible=False)
+    _save(fig, "fig6_importance.png")
+
+
+def shap_summary(model, X):
+    import shap
+    sv = shap.TreeExplainer(model).shap_values(X)
+    plt.figure(figsize=(7, 4.5))
+    shap.summary_plot(sv, X, max_display=12, show=False, plot_size=None)
+    plt.title("SHAP values: direction and size of each feature's effect", fontsize=11)
+    plt.tight_layout(); plt.savefig(C.FIGURES / "fig7_shap.png", bbox_inches="tight", dpi=200); plt.close()
+
+
+def backtest_plot(daily_bh, daily_ai, evp, alert):
+    fig, axs = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw={"width_ratios": [1.4, 1]})
+    for d, col, lab in [(daily_bh, GREY, "Always invested"), (daily_ai, BLUE, "De-risk on AI alerts")]:
+        eq = np.exp(d.cumsum())
+        axs[0].plot(eq.index, eq.values, color=col, label=lab, lw=1.6)
+    axs[0].set_title("Growth of $1 in the S&P 500 ETF (test period, net of costs)")
+    axs[0].legend()
+    r = evp[f"r_{C.PRIMARY_ASSET}_{C.MAIN_HORIZON}"] * 1e4
+    bins = np.linspace(np.nanquantile(r, 0.005), np.nanquantile(r, 0.995), 50)
+    axs[1].hist(r[~alert], bins=bins, color=GREY, alpha=0.6, density=True, label="Not flagged")
+    axs[1].hist(r[alert], bins=bins, color=BLUE, alpha=0.6, density=True, label="Flagged by the model")
+    axs[1].set_xlabel(f"{C.MAIN_HORIZON}-min return after the post, bps"); axs[1].set_ylabel("Density")
+    axs[1].set_title("Flagged windows are riskier"); axs[1].legend(fontsize=8)
+    _save(fig, "fig8_backtest.png")
+
+
+def examples(ev, g, n=3, keywords=None):
+    """Price paths around the largest market-topic moves, with the post text (hero figure)."""
+    from .events import N_MIN
+    z = f"z_{C.PRIMARY_ASSET}_{C.MAIN_HORIZON}"
+    cand = ev[(ev.action_language == 1) | (ev.topic_any_market == 1)].copy()
+    if keywords:
+        cand = cand[cand.text.str.lower().str.contains("|".join(keywords))]
+    cand = cand.reindex(cand[z].abs().sort_values(ascending=False).index).head(n)
+    fig, axs = plt.subplots(1, len(cand), figsize=(4 * len(cand), 3.4), squeeze=False)
+    for ax, (_, e) in zip(axs[0], cand.iterrows()):
+        i = g.day_pos[e.day]; m = int(e.m0)
+        a, b = max(0, m - 30), min(N_MIN, m + 60)
+        path = 1e4 * (g.L[i, a:b + 1] - g.L[i, m])
+        ax.plot(np.arange(a, b + 1) - m, path, color=BLUE)
+        ax.axvline(0, color=ORANGE, lw=1.2, ls="--")
+        txt = e.text if len(e.text) < 110 else e.text[:107] + "..."
+        ax.set_title(f"{e.ts:%d %b %Y %H:%M} ET\n“{txt}”", fontsize=7.5, loc="left", wrap=True)
+        ax.set_xlabel("Minutes from post"); ax.set_ylabel("SPY, bps vs post time")
+    _save(fig, "fig1_examples.png")
