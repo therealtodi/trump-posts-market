@@ -127,6 +127,8 @@ def main(source="alpaca"):
     mkt = ev[(ev.action_language == 1) | (ev.announce_sim >= ev.announce_sim.quantile(0.9))]
     path_mkt = E.abnormal_abs_path(mkt, grids[C.PRIMARY_ASSET])
     F.event_path(path_posts, path_rnd, path_mkt)
+    pd.DataFrame({"minute": path_posts.k, "all_posts": path_posts["mean"], "announcements": path_mkt["mean"],
+                  "random": path_rnd["mean"]}).to_csv(C.TABLES / "event_path.csv", index=False)
     tests = pd.concat([AN.event_tests(ev, rnd, asset=a, label=f"{a} regular hours") for a in grids])
     tests.to_csv(C.TABLES / "event_tests.csv", index=False)
     res["event_tests"] = tests.round(4).to_dict("records")
