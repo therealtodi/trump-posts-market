@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 alpaca_keys.txt
 .env
+data/raw/bloomberg_futures_1min.xlsx

@@ -20,6 +20,7 @@ from sklearn.metrics import silhouette_score
 
 from . import analysis as AN
 from . import backtest as B
+from . import bloomberg as BB
 from . import config as C
 from . import data_posts as P
 from . import data_prices as D
@@ -141,6 +142,16 @@ def main(source="alpaca"):
         ext, _ = AN.extended_hours(evall, pd.read_parquet(allh))
         ext.to_csv(C.TABLES / "event_tests_extended_hours.csv", index=False)
         res["extended_hours"] = ext.round(4).to_dict("records")
+        if BB.PATH.exists():
+            print("   Bloomberg futures check (June-December 2026, around the clock)")
+            bt_, chk, cov, _ = BB.run(evall, ev)
+            bt_.to_csv(C.TABLES / "bloomberg_futures_tests.csv", index=False)
+            F.bloomberg_plot(bt_)
+            res["bloomberg"] = {"validation": chk, "coverage": cov}
+            import json as _j
+            (C.TABLES / "bloomberg_summary.json").write_text(_j.dumps(res["bloomberg"], indent=2, default=str))
+        else:
+            print("   Bloomberg file not found (licensed data, not redistributed): using the saved tables")
     F.topic_bars(bytopic)
     res["n_events"] = len(ev); res["n_placebo"] = len(rnd)
     res["event_study"] = es.to_dict("records")

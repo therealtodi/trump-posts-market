@@ -154,3 +154,21 @@ def examples(ev, g, n=3, keywords=None):
         ax.text(0.0, -0.27, txt, transform=ax.transAxes, fontsize=8, va="top", color=INK2)
         ax.set_xlabel("Minutes from post"); ax.set_ylabel("SPY, bps vs post time")
     _save(fig, "fig1_examples.png")
+
+
+def bloomberg_plot(t):
+    """Large-move rate after posts vs random times, Bloomberg futures, by market and time of day."""
+    d = t[t.group == "All posts"].copy()
+    d["mkt"] = d.market.str.split(" ").str[0]
+    mk = list(dict.fromkeys(d.mkt))
+    fig, axs = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
+    for ax, win, ttl in [(axs[0], "outside 9:30-16:00", "Posts outside US trading hours"),
+                         (axs[1], "regular hours", "Posts in US trading hours")]:
+        s = d[d.window == win].set_index("mkt").reindex(mk)
+        x = np.arange(len(mk)); w = 0.38
+        ax.bar(x - w / 2, 100 * s.random_large_rate, w - 0.04, color=GREY, label="Random times")
+        ax.bar(x + w / 2, 100 * s.large_rate, w - 0.04, color=BLUE, label="After posts")
+        ax.set_xticks(x); ax.set_xticklabels(mk); ax.set_title(ttl); ax.grid(axis="x", visible=False)
+    axs[0].set_ylabel(f"Large {C.MAIN_HORIZON}-min moves, %"); axs[0].legend(fontsize=8)
+    fig.suptitle("Bloomberg futures, June to December 2026: no abnormal reactions, day or night", fontsize=11)
+    _save(fig, "fig9_bloomberg.png")

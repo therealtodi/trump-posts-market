@@ -41,6 +41,9 @@ Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The
 - Economic value: cutting equity exposure for 30 minutes after alerts lowers the Sharpe ratio
   (1.51 to 1.18 for the model, 1.44 for a simple announcement rule) because flagged windows were,
   on average, rebounds. Trading the direction of the move is not profitable.
+- Bloomberg check (June to December 2026, futures around the clock, 605 events, 61% outside US
+  regular hours): 30-minute returns of the S&P 500 future and of SPY correlate at 0.996 on the
+  same events, validating the ETF data; no market shows abnormal moves after posts, overnight included.
 
 ## Data sources
 
@@ -49,7 +52,7 @@ Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The
 | Truth Social posts, 20 Jan 2025 to 4 Dec 2026 | CNN archive, `ix.cnn.io/data/truth-social/truth_archive.csv` | public |
 | 1-minute bars SPY, TLT, UUP, USO, VIXY | Alpaca Market Data API v2 | free account |
 | VIX daily close | Yahoo Finance (`yfinance`) | public |
-| 1-minute futures (ES1, TY1, DXY, CL1), robustness | Bloomberg terminal | licence; not redistributed |
+| 1-minute futures and indices (ES1, TY1, DXY, CL1, VIX), June to December 2026, robustness | Bloomberg terminal (Excel add-in, BDH intraday bars) | licence; raw file not redistributed, results in `tables/bloomberg_*` |
 | Text models | `all-MiniLM-L6-v2` (2021), `ProsusAI/finbert` (2019), Hugging Face | public |
 
 ## Structure
