@@ -1,6 +1,6 @@
 """Economic value of the alerts.
 
-Strategy (as in the regime rule of Lecture 5): an investor holds the S&P 500 ETF. When the model
+Strategy (a regime-based exposure rule): an investor holds the S&P 500 ETF. When the model
 flags a post as high risk, exposure is cut from 100% to 50% for the next 30 minutes, then
 restored. Alerts use only out-of-sample predictions and a threshold fixed on training data.
 
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .events import N_MIN, Grid
+from .events import Grid
 
 
 def minute_returns(g: Grid, days):

@@ -1,4 +1,4 @@
-"""End-to-end pipeline: python -m src.pipeline [alpaca|bloomberg|synthetic]
+"""End-to-end pipeline: python -m src.pipeline
 
 Steps
  1. posts      download, clean, group bursts into events
@@ -10,7 +10,6 @@ Steps
  7. outputs    tables/*.csv, figures/*.png, results.json (every number quoted in the paper)
 """
 import json
-import sys
 
 import numpy as np
 import pandas as pd
@@ -32,31 +31,23 @@ from . import text_features as T
 TARGET = f"large_{C.PRIMARY_ASSET}"
 
 
-def build_events(source="alpaca"):
+def build_events():
     print("1. posts")
     posts = P.prepare_posts(P.download_posts())
     ev = P.group_bursts(posts)
     print(f"   {len(posts):,} posts with text -> {len(ev):,} events (bursts of {C.BURST_MINUTES} min)")
 
     print("2. prices")
-    if source == "alpaca":
-        px = D.load_alpaca()
-    elif source == "bloomberg":
-        px = pd.read_parquet(C.DATA_RAW / "prices_bloomberg_1min.parquet")
-    else:
-        px = D.synthetic_minutes()
+    px = D.load_alpaca()
     grids = {a: E.Grid(px[a]) for a in px.columns if a in C.ASSETS}
 
     print("3. event study")
     ev["events_prev_24h"] = [((ev.ts < t) & (ev.ts >= t - pd.Timedelta(hours=24))).sum() for t in ev.ts]
     allev = E.reactions(ev, grids)
     allev = E.add_targets(allev)
-    vix = D.load_yahoo_daily()["^VIX"] if source != "synthetic" else None
-    if vix is not None:
-        vix.index = pd.to_datetime(vix.index).tz_localize(None)
-        allev["vix_prev"] = allev["day"].map(lambda d: vix[vix.index < d].iloc[-1] if (vix.index < d).any() else np.nan)
-    else:
-        allev["vix_prev"] = 20.0
+    vix = D.load_yahoo_daily()["^VIX"]
+    vix.index = pd.to_datetime(vix.index).tz_localize(None)
+    allev["vix_prev"] = allev["day"].map(lambda d: vix[vix.index < d].iloc[-1] if (vix.index < d).any() else np.nan)
     allev["minute_of_day"] = allev["m0"]
     allev["dow"] = allev["ts"].dt.dayofweek
     allev = allev.dropna(subset=[f"z_{C.PRIMARY_ASSET}_{C.MAIN_HORIZON}"]).reset_index(drop=True)
@@ -76,7 +67,7 @@ def add_text(ev):
 
 
 def themes(ev, emb, ks=range(6, 13)):
-    """K-means on embeddings (Lecture 4): k chosen by silhouette, clusters named by TF-IDF words."""
+    """K-means on embeddings: k chosen by silhouette, clusters named by TF-IDF words."""
     sil = {k: silhouette_score(emb, KMeans(k, n_init=10, random_state=C.RANDOM_STATE).fit_predict(emb),
                                sample_size=min(3000, len(emb)), random_state=C.RANDOM_STATE) for k in ks}
     k = max(sil, key=sil.get)
@@ -94,16 +85,15 @@ def themes(ev, emb, ks=range(6, 13)):
     return lab, pd.DataFrame(rows).sort_values("large_move_rate_any", ascending=False), sil
 
 
-def main(source="alpaca"):
-    res = {"source": source}
-    ev, rnd, grids = build_events(source)
+def main():
+    res = {"source": "alpaca"}
+    ev, rnd, grids = build_events()
     ev, emb = add_text(ev)
     ev.drop(columns=["text"]).to_parquet(C.DATA_PROC / "events.parquet")
     ev[["ts", "text", "url"]].to_parquet(C.DATA_PROC / "event_texts.parquet")
     rnd.to_parquet(C.DATA_PROC / "placebo.parquet")
 
     # --- event study ---------------------------------------------------------------------
-    h = C.MAIN_HORIZON
     es = []
     for a in grids:
         for hh in C.HORIZONS:
@@ -252,4 +242,4 @@ def main(source="alpaca"):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "alpaca")
+    main()

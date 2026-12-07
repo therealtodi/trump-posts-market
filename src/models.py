@@ -1,14 +1,15 @@
 """Prediction of large market moves after a post, with walk-forward validation.
 
-Models (Lectures 2 and 3):
+Models:
   logit_market : logistic regression on market-state features only (what the market already tells us)
   logit_text   : logistic regression with ridge penalty on text features only (what reading the post tells us)
   logit_announce: market state + the two announcement-detector features only (a parsimonious text model)
   logit_full   : logistic regression with ridge (L2) penalty on market + all text features
   rf_full      : random forest (bagging of deep trees, random feature subsets)
   xgb_full     : gradient boosting (shallow trees in sequence, early stopping)
+  mlp_full     : small feed-forward neural network (robustness check)
 
-Validation (Lectures 2 and 5): expanding window, one test month at a time. The model is trained
+Validation: expanding window, one test month at a time. The model is trained
 on every event before the test month minus an embargo, so training always precedes testing and
 no rolling input overlaps the test period. PCA of the embeddings is fitted inside each training
 set, never on test data.
@@ -46,7 +47,7 @@ def make_model(name):
     if name.startswith("logit"):
         return make_pipeline(StandardScaler(), LogisticRegression(C=0.5, max_iter=2000))
     if name.startswith("mlp"):
-        # small feed-forward neural network (Lecture 6): two hidden layers, L2 penalty, early stopping
+        # small feed-forward neural network: two hidden layers, L2 penalty, early stopping
         from sklearn.neural_network import MLPClassifier
         return make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(32, 16), alpha=1e-2,
                              early_stopping=True, validation_fraction=0.2, max_iter=500,
@@ -80,7 +81,7 @@ def walk_forward(ev: pd.DataFrame, emb: np.ndarray, target: str, models=None):
     month = ev["day"].dt.to_period("M")
     test_months = sorted(m for m in month.unique() if m >= pd.Period(C.FIRST_TEST_MONTH))
     mk, tx = market_cols(ev), text_cols(ev)
-    preds, thresholds = [], []
+    preds = []
     for tm in test_months:
         te = month == tm
         start = tm.to_timestamp()
@@ -140,7 +141,7 @@ def block_bootstrap_auc_diff(pred, target, a, b, n_boot=1000, seed=C.RANDOM_STAT
 def interpret(ev, emb, target, split_date, groups=True):
     """Train XGBoost before split_date, explain it on later data.
 
-    Group permutation importance (Lecture 3): shuffle a whole family of features at once on the
+    Group permutation importance: shuffle a whole family of features at once on the
     test set and measure the fall in AUC. SHAP values explain individual predictions.
     """
     ev = ev.reset_index(drop=True)
@@ -185,7 +186,7 @@ GRIDS = {
 
 
 def tuned_walk_forward(ev, emb, target, names=("rf_full", "xgb_full")):
-    """Walk-forward with hyperparameters chosen inside each training set (Lecture 3).
+    """Walk-forward with hyperparameters chosen inside each training set.
 
     For every test month, each grid point is fitted on the first 80% of the training events and
     scored (AUC) on the most recent 20%, a validation fold that precedes the test month. The best

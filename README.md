@@ -1,86 +1,120 @@
 # Trading the Truth
 
 **Can AI help ordinary investors read Trump's market-moving posts?**
-Capstone project, AI for Finance (MiF AG-1, IE Business School). Type A: free application.
 
-The project measures how US markets react, minute by minute, to Donald Trump's Truth Social posts.
-It then trains machine-learning models to predict, at the moment a post appears, whether it will
-cause an abnormally large move in the next 30 minutes, and tests whether an investor who
-temporarily halves equity exposure after an alert improves risk-adjusted returns net of costs.
+**Francescopio Todisco** · Master in Finance (MiF AG-1), IE Business School
+Capstone project, AI for Finance, December 2026 · Type A: free application
 
-## Run it
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/therealtodi/trump-posts-market/blob/main/capstone.ipynb)
+
+---
+
+## Summary
+
+Presidential posts on Truth Social can move US markets within minutes, and since August 2026
+trading firms can pay for early access to them. This project asks whether an ordinary investor can
+use AI to anticipate which posts cause market turbulence. It matches 7,673 posts (January 2025 to
+December 2026, grouped into 3,588 events) with one-minute prices of five ETFs and, from June 2026,
+Bloomberg futures around the clock. Language models read each post; machine-learning models predict
+whether the next 30 minutes will bring an abnormally large move; a simple rule halves equity
+exposure after an alert and is evaluated net of costs. Everything is out of sample.
+
+## Key results
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Does the average post move markets? | No | Large 30-minute S&P 500 moves: 6.3% after posts, 6.3% at random times |
+| Do policy announcements? | Yes, within a minute | Volatility 3.1× normal in the minute of the post; large Treasury moves 2.2× more frequent (significant) |
+| How much is speed worth? | Most of the move | Acting 1 minute late forgoes about 40% of the abnormal equity move, 2 minutes about 60% |
+| Is the effect stable? | No | Announcements with large moves: 14.6% (2025 H1), 13.6% (2026 H1), 0 of 27 (2026 H2), overnight too |
+| Can AI predict turbulence? | Yes, from the market | Random forest AUC 0.77; logit on market state alone 0.71 (difference not significant); text only 0.40 |
+| Is it worth money? | No | De-risking on alerts lowers the Sharpe ratio from 1.50 to 1.18 net of costs; trading the tone wins 49% of the time |
+| Robust to futures and overnight? | Yes | Bloomberg futures vs ETF on the same events: correlation 0.996; no reaction to posts, day or night |
+
+The value of a post lies in speed, not in reading it with AI: the edge belongs to whoever reads first.
+
+![Abnormal one-minute volatility of the S&P 500 ETF around posts](figures/fig2_event_path.png)
+
+## Where AI is used
+
+1. **Language models read the text.** Pre-2025 models turn each post into numbers: MiniLM sentence
+   embeddings (reduced with PCA inside each training set), FinBERT tone, an announcement detector
+   (policy-action dictionary plus cosine similarity to prototype sentences) and K-means themes.
+2. **Machine learning predicts turbulence.** Random forest, XGBoost and a small neural network
+   estimate the probability of a large move from the text features and the market state, against
+   logistic-regression benchmarks, with expanding-window walk-forward validation and a one-day embargo.
+
+## Reproduce the results
+
+**Google Colab (recommended, no account or key needed):** click the badge above and select
+*Runtime > Run all*. The notebook clones this repository, installs the requirements and regenerates
+every table, figure and number of the manuscript in about 10 minutes on a free CPU.
+
+**Locally:**
 
 ```bash
-git clone <this repository>
+git clone https://github.com/therealtodi/trump-posts-market.git
 cd trump-posts-market
 pip install -r requirements.txt
-python -m src.pipeline alpaca        # full run with 1-minute prices from Alpaca
+python -m src.pipeline
 ```
 
-Or open `capstone.ipynb` in Google Colab and run all cells. The notebook clones the repository,
-installs the requirements and reproduces every table and figure of the manuscript.
+- The repository contains a frozen copy of the inputs (`data/raw/`: the post archive downloaded on
+  6 December 2026, one-minute Alpaca prices and the VIX), so every run gives identical results.
+- The deterministic outputs of the two language models are cached in `data/processed/`;
+  set `RECOMPUTE_TEXT=1` to recompute them (about 20 extra minutes on CPU).
+- To download prices again, delete `data/raw/prices_*.parquet` and set `APCA_API_KEY_ID` and
+  `APCA_API_SECRET_KEY` from a free Alpaca account.
+- The Bloomberg file is licensed and not redistributed: the pipeline skips that step when the file
+  is absent, and its results are stored in `tables/bloomberg_*`.
 
-No account is needed: the repository contains a frozen copy of the inputs used in the paper
-(`data/raw/`: the post archive downloaded on 6 December 2026 and 1-minute prices from Alpaca), so
-the run is exactly reproducible. To re-download prices instead, delete `data/raw/prices_*.parquet`,
-create a free Alpaca account and set `APCA_API_KEY_ID` and `APCA_API_SECRET_KEY`.
-Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The outputs of the two pre-trained language models are cached in
-`data/processed/` (deterministic; set `RECOMPUTE_TEXT=1` to recompute them, about 20 extra minutes on CPU).
+## Repository structure
 
-## Main results
-
-- On average a post does not move markets: in regular hours, large 30-minute moves in the S&P 500 ETF
-  are as frequent after posts as at random times (6.3% vs 6.3%).
-- Announcement-like posts (concrete policy actions: tariffs, pauses, sanctions, deals) are the
-  exception: large-move rates are 1.4 times the random rate for equities and 2.2 times for long
-  Treasuries (95% interval excludes zero for Treasuries), and abnormal volatility triples in the
-  first minute (Figure 2). The effect is concentrated in 2025 H1 and 2026 H1 and vanishes in 2026 H2.
-- Value of speed (`tables/value_of_speed.csv`): acting one minute after an announcement-like post
-  forgoes about 40% of the abnormal equity move (60% after two minutes). After paid early access
-  began (1 August 2026), the Treasury move in the minute of the post is unchanged while the next
-  30 minutes show none (`tables/early_access_split.csv`; 23 events, suggestive only).
-- Predicting turbulence: the state of the market just before the post (recent volatility, VIX)
-  gives an out-of-sample AUC of 0.71. Adding text does not improve it significantly; text-only
-  models fail out of sample (AUC 0.40), a sign of overfitting to regime-specific topics.
-- Economic value: cutting equity exposure for 30 minutes after alerts lowers the Sharpe ratio
-  (1.50 to 1.18 for the model, 1.44 for a simple announcement rule) because flagged windows were,
-  on average, rebounds. Trading the direction of the move is not profitable.
-- Bloomberg check (June to December 2026, futures around the clock, 605 events, 61% outside US
-  regular hours): 30-minute returns of the S&P 500 future and of SPY correlate at 0.996 on the
-  same events, validating the ETF data; no market shows abnormal moves after posts, overnight included.
+```
+capstone.ipynb        one-click reproduction (Colab)
+results.json          every number quoted in the manuscript
+src/
+  config.py           all parameters: sample, assets, horizons, thresholds, costs, models
+  data_posts.py       download, clean and group posts into events            (Section 2.1)
+  data_prices.py      Alpaca one-minute prices, VIX                         (Section 2.1)
+  events.py           volatility-normalised reactions, placebo times        (Section 2.2)
+  text_features.py    dictionaries, FinBERT tone, MiniLM embeddings         (Section 2.3)
+  models.py           logit, random forest, XGBoost, neural net; walk-forward, bootstrap, importance (Section 2.4)
+  backtest.py         de-risking rule, benchmarks, Sharpe, drawdown, turnover (Section 2.5)
+  analysis.py         event tests, extended hours, decay, value of speed, early access (Section 3.1)
+  bloomberg.py        futures around the clock, robustness                   (Section 3.4)
+  plots.py            figures
+  pipeline.py         runs everything and writes tables/, figures/, results.json
+tables/               every table, as CSV
+figures/              every figure, as PNG
+data/raw, data/processed   frozen inputs and cached language-model outputs
+```
 
 ## Data sources
 
 | Data | Source | Access |
 |---|---|---|
 | Truth Social posts, 20 Jan 2025 to 4 Dec 2026 | CNN archive, `ix.cnn.io/data/truth-social/truth_archive.csv` | public |
-| 1-minute bars SPY, TLT, UUP, USO, VIXY | Alpaca Market Data API v2 | free account |
+| One-minute bars: SPY, TLT, UUP, USO, VIXY | Alpaca Market Data API v2 (SIP feed) | free account |
 | VIX daily close | Yahoo Finance (`yfinance`) | public |
-| 1-minute futures and indices (ES1, TY1, DXY, CL1, VIX), June to December 2026, robustness | Bloomberg terminal (Excel add-in, BDH intraday bars) | licence; raw file not redistributed, results in `tables/bloomberg_*` |
-| Text models | `all-MiniLM-L6-v2` (2021), `ProsusAI/finbert` (2019), Hugging Face | public |
+| One-minute futures and indices: ES1, TY1, DXY, CL1, VIX (Jun to Dec 2026) | Bloomberg terminal, Excel add-in | licensed, not redistributed |
+| Language models | `all-MiniLM-L6-v2` (2021), `ProsusAI/finbert` (2019), Hugging Face | public |
 
-## Structure
+## Safeguards against look-ahead bias
 
-```
-src/config.py         every parameter (sample, horizons, thresholds, costs)
-src/data_posts.py     download, clean, group posts into events
-src/data_prices.py    Alpaca / Bloomberg / Yahoo loaders, same output format
-src/events.py         returns, volatility-normalised z-scores, placebo times, event-study path
-src/text_features.py  style, topic flags, FinBERT tone, MiniLM embeddings
-src/models.py         logit / random forest / XGBoost, walk-forward with embargo, bootstrap, importance
-src/backtest.py       de-risking rule, benchmarks, event-window risk, directional test
-src/plots.py          figures
-src/pipeline.py       runs everything, writes tables/, figures/, results.json
-```
-
-## Design choices against look-ahead bias
-
-- Prices are stamped at the end of each 1-minute bar, and the investor acts one minute after the post.
-- Engagement counts (likes, replies, reposts) are excluded because they are measured after publication.
+- Prices are stamped at the end of each one-minute bar, and the investor acts one minute after the post.
+- Likes, replies and reposts are excluded, because they are counted after publication.
 - The language models were trained before the sample starts, so they cannot remember market reactions.
-- Expanding-window walk-forward validation with a one-day embargo. PCA and alert thresholds are fitted on training data only.
+- Expanding-window walk-forward validation with a one-day embargo; PCA, medians and alert thresholds
+  are fitted on training data only; hyperparameters are tuned on a validation fold before each test month.
 
 ## Use of generative AI
 
-Code and text were developed with the assistance of Claude (Anthropic). Every result was run and
-checked by the author. See Annex A of the manuscript.
+The author used Claude (Anthropic) to help design and debug the code and to draft the text, as
+acknowledged in Annex A of the manuscript. The author ran every analysis, checked every result and
+made the design and interpretation choices.
+
+## Citation
+
+Todisco, F. (2026). *Trading the Truth: Can AI Help Ordinary Investors Read Trump's Market-Moving
+Posts?* Capstone project, AI for Finance, Master in Finance, IE Business School.

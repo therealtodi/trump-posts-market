@@ -45,6 +45,6 @@ COST_BPS = 1.0                     # cost per unit of exposure changed, in basis
 ALERT_QUANTILE = 0.80              # alert if predicted probability is above the 80th pct of training predictions
 
 # Text models (both trained before the sample starts: no look-ahead)
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"   # 2021, used in Lab 10.2
+EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"   # released 2021
 TONE_MODEL = "ProsusAI/finbert"                           # 2019, financial sentiment
 N_PCA = 10

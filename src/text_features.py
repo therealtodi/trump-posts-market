@@ -4,14 +4,13 @@ Three layers, from the simplest to the richest:
  1. Style features: length, share of capital letters, exclamation marks, numbers, $ and % signs.
  2. Topic flags: dictionaries of market-relevant words (tariffs, the Fed, oil, China, ...).
  3. Language models, both trained before the sample starts, so they cannot "remember" the
-    market reaction to any post in it (no look-ahead bias, Lecture 9):
-      - MiniLM sentence embeddings (384 numbers per text), later compressed with PCA (Lecture 4);
+    market reaction to any post in it (no look-ahead bias):
+      - MiniLM sentence embeddings (384 numbers per text), later compressed with PCA;
       - FinBERT, a financial-sentiment classifier, for tone (positive / negative).
     Embeddings capture WHAT a post is about but not its direction ("raise" vs "cut" tariffs
-    look alike, Lab 10.2), which is why tone and topic flags are added.
+    look alike), which is why tone and topic flags are added.
 """
 import os
-import re
 
 import numpy as np
 import pandas as pd
