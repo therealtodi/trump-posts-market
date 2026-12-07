@@ -11,11 +11,15 @@ Three layers, from the simplest to the richest:
     look alike), which is why tone and topic flags are added.
 """
 import os
+import warnings
 
 import numpy as np
 import pandas as pd
 
 from . import config as C
+
+# the dictionaries use groups only for alternatives; pandas warns about them needlessly
+warnings.filterwarnings("ignore", message="This pattern is interpreted as a regular expression")
 
 TOPICS = {
     "tariffs_trade": r"\btariff|\btrade deal|\bimport|\bexport|\bduties\b|\btrade war|\breciprocal",

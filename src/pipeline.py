@@ -237,7 +237,7 @@ def main():
     F.pipeline_diagram()
     with open(C.ROOT / "results.json", "w") as f:
         json.dump(res, f, indent=2, default=float)
-    print("done ->", C.ROOT / "results.json")
+    print("done: tables/, figures/ and results.json written")
     return res
 
 
