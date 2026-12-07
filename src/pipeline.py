@@ -127,7 +127,7 @@ def main():
     ea = AN.early_access_split(ev, rnd, grids); ea.to_csv(C.TABLES / "early_access_split.csv", index=False)
     res["early_access_split"] = ea.round(4).to_dict("records")
     dec = AN.decay(ev, rnd); dec.to_csv(C.TABLES / "decay.csv", index=False)
-    F.truthfefe(dec)
+    F.decay_by_half_year(dec)
     res["decay"] = dec.round(4).to_dict("records")
     allh = C.DATA_RAW / "prices_alpaca_1min_allhours.parquet"
     if allh.exists():
@@ -237,8 +237,49 @@ def main():
     F.pipeline_diagram()
     with open(C.ROOT / "results.json", "w") as f:
         json.dump(res, f, indent=2, default=float)
+    manuscript_tables()
     print("done: tables/, figures/ and results.json written")
     return res
+
+
+def manuscript_tables():
+    """Tables 1 to 3 of the manuscript, in the paper's layout, built from the full result tables."""
+    T = C.TABLES
+    pct = lambda x: f"{100 * x:.1f}%"
+    # Table 1: large-move rate after posts and at random times, regular hours
+    et = pd.read_csv(T / "event_tests.csv")
+    spy, tlt = (et[et["sample"] == f"{a} regular hours"].set_index("group") for a in ("SPY", "TLT"))
+    rows = [{"Group": g, "n": int(spy.loc[g, "n"]), "SPY": pct(spy.loc[g, "large_rate"]), "TLT": pct(tlt.loc[g, "large_rate"]),
+             "95% CI of difference vs placebo, TLT (pp)": f"{100 * tlt.loc[g, 'diff_lo']:.1f} to {100 * tlt.loc[g, 'diff_hi']:.1f}"}
+            for g in ("All posts", "Announcement-like posts", "Other posts")]
+    rows.append({"Group": "Random times (placebo)", "n": int(spy.loc["All posts", "n"]),
+                 "SPY": pct(spy.loc["All posts", "random_large_rate"]), "TLT": pct(tlt.loc["All posts", "random_large_rate"]),
+                 "95% CI of difference vs placebo, TLT (pp)": ""})
+    pd.DataFrame(rows).to_csv(T / "table1_large_moves.csv", index=False)
+    # Table 2: out-of-sample performance
+    names = {"logit_market": "Logit, market", "logit_text": "Logit, text", "logit_announce": "Logit, announce",
+             "logit_full": "Logit, full", "rf_full": "Random forest", "xgb_full": "XGBoost"}
+    ms = pd.read_csv(T / "model_scores.csv").set_index("model").loc[list(names)]
+    t2 = pd.DataFrame({"Model": [names[m] for m in ms.index], "AUC": ms["AUC"].round(3).values,
+                       "PR-AUC": ms["PR_AUC"].round(3).values, "Brier": ms["Brier"].round(3).values})
+    t2.to_csv(T / "table2_model_performance.csv", index=False)
+    # Table 3: SPY managed with alerts, net of costs
+    bt = pd.read_csv(T / "backtest.csv", index_col=0)
+    labels = {"Always invested": "Always invested", "De-risk every post": "De-risk every post",
+              "De-risk announcements (simple rule)": "De-risk on action language",
+              "De-risk market-only model": "De-risk, market-only model", "De-risk AI model": "De-risk, AI model (XGBoost)",
+              "De-risk random posts (mean of 200)": "De-risk, random posts (200 draws)"}
+    rows = []
+    for k, lab in labels.items():
+        r = bt.loc[k]
+        random = k.startswith("De-risk random")
+        rows.append({"Strategy": lab,
+                     "Return p.a.": "" if random else f"{r['ann_return_%']:.1f}%",
+                     "Vol p.a.": "" if random else f"{r['ann_vol_%']:.1f}%",
+                     "Sharpe": f"{r['sharpe']:.2f}" + (" (mean)" if random else ""),
+                     "Max DD": "" if random else f"{r['max_drawdown_%']:.1f}%",
+                     "Alerts": int(bt.loc["De-risk AI model", "n_alerts"] if random else r["n_alerts"])})
+    pd.DataFrame(rows).to_csv(T / "table3_backtest.csv", index=False)
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ def event_path(posts, rnd, mkt):
     ax.set_ylabel("|1-min return| / normal level")
     ax.set_title("S&P 500 ETF: abnormal absolute returns around posts")
     ax.legend(loc="upper left")
-    _save(fig, "fig2_event_path.png")
+    _save(fig, "figure3_event_path.png")
 
 
 def topic_bars(bt):
@@ -48,10 +48,10 @@ def topic_bars(bt):
     ax.set_xlabel(f"Share of events followed by a large move (|z| > {C.LARGE_MOVE_Z}) in any market within {C.MAIN_HORIZON} min, %")
     ax.set_title("Which posts move markets?")
     ax.grid(axis="y", visible=False)
-    _save(fig, "fig3_topics.png")
+    _save(fig, "figureC1_topics.png")
 
 
-def truthfefe(dec):
+def decay_by_half_year(dec):
     """Large-move rate after posts, by half-year: are markets learning to ignore the posts?"""
     fig, ax = plt.subplots(figsize=(7, 3.4))
     x = np.arange(len(dec)); w = 0.26
@@ -66,7 +66,7 @@ def truthfefe(dec):
     ax.set_title("Do markets still react? Large-move rate by half-year")
     ax.set_ylim(0, 100 * dec[["large_rate_random", "large_rate_all", "large_rate_announcements"]].max().max() * 1.35)
     ax.legend(fontsize=8, ncol=3, loc="upper center"); ax.grid(axis="x", visible=False)
-    _save(fig, "fig4_decay.png")
+    _save(fig, "figure4_decay.png")
 
 
 def roc_calibration(pred, target):
@@ -91,7 +91,7 @@ def roc_calibration(pred, target):
     axs[1].plot([0, lim], [0, lim], color="#cccccc", lw=1)
     axs[1].set_xlabel("Predicted probability"); axs[1].set_ylabel("Observed frequency")
     axs[1].set_title("Calibration"); axs[1].legend(fontsize=8)
-    _save(fig, "fig5_roc_calibration.png")
+    _save(fig, "figure5_roc_calibration.png")
 
 
 def importance(imp):
@@ -102,7 +102,7 @@ def importance(imp):
     ax.set_xlabel("Fall in test AUC when the group is shuffled")
     ax.set_title("What the model relies on (group permutation importance)")
     ax.grid(axis="y", visible=False)
-    _save(fig, "fig6_importance.png")
+    _save(fig, "figure6_importance.png")
 
 
 def shap_summary(model, X):
@@ -111,7 +111,7 @@ def shap_summary(model, X):
     plt.figure(figsize=(7, 4.5))
     shap.summary_plot(sv, X, max_display=12, show=False, plot_size=None)
     plt.title("SHAP values: direction and size of each feature's effect", fontsize=11)
-    plt.tight_layout(); plt.savefig(C.FIGURES / "fig7_shap.png", bbox_inches="tight", dpi=200); plt.close()
+    plt.tight_layout(); plt.savefig(C.FIGURES / "figureC2_shap.png", bbox_inches="tight", dpi=200); plt.close()
 
 
 def backtest_plot(daily_bh, daily_ai, evp, alert):
@@ -127,7 +127,7 @@ def backtest_plot(daily_bh, daily_ai, evp, alert):
     axs[1].hist(r[alert], bins=bins, color=BLUE, alpha=0.6, density=True, label="Flagged by the model")
     axs[1].set_xlabel(f"{C.MAIN_HORIZON}-min return after the post, bps"); axs[1].set_ylabel("Density")
     axs[1].set_title("Flagged windows are riskier"); axs[1].legend(fontsize=8)
-    _save(fig, "fig8_backtest.png")
+    _save(fig, "figure7_backtest.png")
 
 
 def examples(ev, g, n=3, keywords=None):
@@ -152,7 +152,7 @@ def examples(ev, g, n=3, keywords=None):
         ax.set_title(f"{e.ts:%d %b %Y, %H:%M} ET  |  30-min move {move:+.0f} bps", fontsize=9.5, loc="left", fontweight="bold")
         ax.text(0.0, -0.27, txt, transform=ax.transAxes, fontsize=8, va="top", color=INK2)
         ax.set_xlabel("Minutes from post"); ax.set_ylabel("SPY, bps vs post time")
-    _save(fig, "fig1_examples.png")
+    _save(fig, "figure2_largest_reactions.png")
 
 
 def bloomberg_plot(t):
@@ -170,7 +170,7 @@ def bloomberg_plot(t):
         ax.set_xticks(x); ax.set_xticklabels(mk); ax.set_title(ttl); ax.grid(axis="x", visible=False)
     axs[0].set_ylabel(f"Large {C.MAIN_HORIZON}-min moves, %"); axs[0].legend(fontsize=8)
     fig.suptitle("Bloomberg futures, June to December 2026: no abnormal reactions, day or night", fontsize=11)
-    _save(fig, "fig9_bloomberg.png")
+    _save(fig, "figure8_bloomberg.png")
 
 
 def pipeline_diagram():
@@ -198,4 +198,4 @@ def pipeline_diagram():
     arrow(45.6, 34.5, 50.4, 25); arrow(45.6, 11.5, 50.4, 20); arrow(73.6, 22.5, 78.4, 22.5)
     ax.text(50, 0.6, "Orange: AI and machine-learning components. Every prediction is out of sample.",
             ha="center", fontsize=8, color=INK2)
-    _save(fig, "fig0_pipeline.png")
+    _save(fig, "figure1_pipeline.png")

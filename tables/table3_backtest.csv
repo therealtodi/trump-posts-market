@@ -1,0 +1,7 @@
+Strategy,Return p.a.,Vol p.a.,Sharpe,Max DD,Alerts
+Always invested,19.4%,12.9%,1.50,-6.0%,0
+De-risk every post,12.2%,12.3%,0.99,-6.5%,598
+De-risk on action language,18.6%,12.9%,1.44,-6.5%,45
+"De-risk, market-only model",15.0%,12.7%,1.18,-6.8%,111
+"De-risk, AI model (XGBoost)",15.1%,12.8%,1.18,-6.8%,100
+"De-risk, random posts (200 draws)",,,1.42 (mean),,100

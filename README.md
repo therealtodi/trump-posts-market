@@ -33,7 +33,7 @@ exposure after an alert and is evaluated net of costs. Everything is out of samp
 
 The value of a post lies in speed, not in reading it with AI: the edge belongs to whoever reads first.
 
-![Abnormal one-minute volatility of the S&P 500 ETF around posts](figures/fig2_event_path.png)
+![Figure 3: abnormal one-minute volatility of the S&P 500 ETF around posts and random times](figures/figure3_event_path.png)
 
 ## Where AI is used
 
@@ -66,7 +66,30 @@ python -m src.pipeline
 - To download prices again, delete `data/raw/prices_*.parquet` and set `APCA_API_KEY_ID` and
   `APCA_API_SECRET_KEY` from a free Alpaca account.
 - The Bloomberg file is licensed and not redistributed: the pipeline skips that step when the file
-  is absent, and its results are stored in `tables/bloomberg_*`.
+  is absent, and its results are stored in `tables/bloomberg_*` and Figure 8.
+- Tested with Python 3.13 (pandas 3.0, scikit-learn 1.9, XGBoost 3.4, transformers 5.26, torch 2.15)
+  and on Google Colab's default runtime (end to end in about 10 minutes).
+
+## From the manuscript to the code
+
+Every table and figure of the manuscript is written by `python -m src.pipeline` (or the notebook)
+under the same number. Section 3 of the notebook recomputes the key numbers quoted in the text.
+
+| Manuscript | Output file | Produced by |
+|---|---|---|
+| Table 1. Large-move rate after posts and at random times | `tables/table1_large_moves.csv` | `analysis.event_tests`, `pipeline.manuscript_tables` |
+| Table 2. Out-of-sample model performance | `tables/table2_model_performance.csv` | `models.walk_forward`, `models.score_table` |
+| Table 3. SPY managed with alerts | `tables/table3_backtest.csv` | `backtest.run`, `backtest.stats` |
+| Figure 1. Workflow and AI components | `figures/figure1_pipeline.png` | `plots.pipeline_diagram` |
+| Figure 2. Three largest S&P 500 reactions | `figures/figure2_largest_reactions.png` | `plots.examples` |
+| Figure 3. Abnormal volatility around posts | `figures/figure3_event_path.png` | `plots.event_path` |
+| Figure 4. Large moves by half-year | `figures/figure4_decay.png` | `plots.decay_by_half_year` |
+| Figure 5. ROC curves and calibration | `figures/figure5_roc_calibration.png` | `plots.roc_calibration` |
+| Figure 6. Group permutation importance | `figures/figure6_importance.png` | `models.interpret`, `plots.importance` |
+| Figure 7. Backtest, net of costs | `figures/figure7_backtest.png` | `plots.backtest_plot` |
+| Figure 8. Bloomberg futures, day and night | `figures/figure8_bloomberg.png` | `bloomberg.run`, `plots.bloomberg_plot` |
+| Figures C1 and C2 (Annex C) | `figures/figureC1_topics.png`, `figures/figureC2_shap.png` | `plots.topic_bars`, `plots.shap_summary` |
+| Numbers in the text | `results.json` and `tables/*.csv` | `pipeline.main` |
 
 ## Repository structure
 
@@ -84,7 +107,7 @@ src/
   analysis.py         event tests, extended hours, decay, value of speed, early access (Section 3.1)
   bloomberg.py        futures around the clock, robustness                   (Section 3.4)
   plots.py            figures
-  pipeline.py         runs everything and writes tables/, figures/, results.json
+  pipeline.py         runs everything and writes tables/, figures/, results.json, Tables 1 to 3
 tables/               every table, as CSV
 figures/              every figure, as PNG
 data/raw, data/processed   frozen inputs and cached language-model outputs
