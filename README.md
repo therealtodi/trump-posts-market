@@ -35,6 +35,10 @@ Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The
   exception: large-move rates are 1.4 times the random rate for equities and 2.2 times for long
   Treasuries (95% interval excludes zero for Treasuries), and abnormal volatility triples in the
   first minute (Figure 2). The effect is concentrated in 2025 H1 and 2026 H1 and vanishes in 2026 H2.
+- Value of speed (`tables/value_of_speed.csv`): acting one minute after an announcement-like post
+  forgoes about 40% of the abnormal equity move (60% after two minutes). After paid early access
+  began (1 August 2026), the Treasury move in the minute of the post is unchanged while the next
+  30 minutes show none (`tables/early_access_split.csv`; 23 events, suggestive only).
 - Predicting turbulence: the state of the market just before the post (recent volatility, VIX)
   gives an out-of-sample AUC of 0.71. Adding text does not improve it significantly; text-only
   models fail out of sample (AUC 0.40), a sign of overfitting to regime-specific topics.

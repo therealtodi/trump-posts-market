@@ -227,6 +227,182 @@
       "mannwhitney_p": 0.9795
     }
   ],
+  "value_of_speed": [
+    {
+      "asset": "SPY",
+      "latency_min": 0,
+      "mean_abs_z_announcements": 1.0688,
+      "mean_abs_z_random": 0.7439,
+      "excess": 0.3249,
+      "excess_vs_latency0": 1.0
+    },
+    {
+      "asset": "TLT",
+      "latency_min": 0,
+      "mean_abs_z_announcements": 0.8907,
+      "mean_abs_z_random": 0.7305,
+      "excess": 0.1602,
+      "excess_vs_latency0": 1.0
+    },
+    {
+      "asset": "SPY",
+      "latency_min": 1,
+      "mean_abs_z_announcements": 0.9343,
+      "mean_abs_z_random": 0.741,
+      "excess": 0.1933,
+      "excess_vs_latency0": 0.595
+    },
+    {
+      "asset": "TLT",
+      "latency_min": 1,
+      "mean_abs_z_announcements": 0.8459,
+      "mean_abs_z_random": 0.7188,
+      "excess": 0.1271,
+      "excess_vs_latency0": 0.7935
+    },
+    {
+      "asset": "SPY",
+      "latency_min": 2,
+      "mean_abs_z_announcements": 0.8728,
+      "mean_abs_z_random": 0.7469,
+      "excess": 0.1259,
+      "excess_vs_latency0": 0.3875
+    },
+    {
+      "asset": "TLT",
+      "latency_min": 2,
+      "mean_abs_z_announcements": 0.836,
+      "mean_abs_z_random": 0.7174,
+      "excess": 0.1186,
+      "excess_vs_latency0": 0.7403
+    },
+    {
+      "asset": "SPY",
+      "latency_min": 5,
+      "mean_abs_z_announcements": 0.8849,
+      "mean_abs_z_random": 0.74,
+      "excess": 0.1449,
+      "excess_vs_latency0": 0.4462
+    },
+    {
+      "asset": "TLT",
+      "latency_min": 5,
+      "mean_abs_z_announcements": 0.7754,
+      "mean_abs_z_random": 0.6937,
+      "excess": 0.0816,
+      "excess_vs_latency0": 0.5096
+    }
+  ],
+  "early_access_split": [
+    {
+      "asset": "SPY",
+      "period": "before 1 Aug 2026",
+      "group": "Announcement-like posts",
+      "n": 99,
+      "minute_of_post": 3.4411,
+      "next_minute": 2.3449,
+      "mean_next_30_min": 1.5463
+    },
+    {
+      "asset": "SPY",
+      "period": "before 1 Aug 2026",
+      "group": "Other posts",
+      "n": 533,
+      "minute_of_post": 1.1369,
+      "next_minute": 1.0699,
+      "mean_next_30_min": 1.0645
+    },
+    {
+      "asset": "SPY",
+      "period": "before 1 Aug 2026",
+      "group": "Random times",
+      "n": 646,
+      "minute_of_post": 1.08,
+      "next_minute": 1.0275,
+      "mean_next_30_min": 1.0601
+    },
+    {
+      "asset": "SPY",
+      "period": "from 1 Aug 2026",
+      "group": "Announcement-like posts",
+      "n": 23,
+      "minute_of_post": 1.7633,
+      "next_minute": 1.4674,
+      "mean_next_30_min": 1.0269
+    },
+    {
+      "asset": "SPY",
+      "period": "from 1 Aug 2026",
+      "group": "Other posts",
+      "n": 136,
+      "minute_of_post": 1.1603,
+      "next_minute": 1.0793,
+      "mean_next_30_min": 1.0805
+    },
+    {
+      "asset": "SPY",
+      "period": "from 1 Aug 2026",
+      "group": "Random times",
+      "n": 145,
+      "minute_of_post": 1.2137,
+      "next_minute": 1.1999,
+      "mean_next_30_min": 1.1822
+    },
+    {
+      "asset": "TLT",
+      "period": "before 1 Aug 2026",
+      "group": "Announcement-like posts",
+      "n": 99,
+      "minute_of_post": 2.2645,
+      "next_minute": 1.7089,
+      "mean_next_30_min": 1.2899
+    },
+    {
+      "asset": "TLT",
+      "period": "before 1 Aug 2026",
+      "group": "Other posts",
+      "n": 533,
+      "minute_of_post": 1.0311,
+      "next_minute": 1.1625,
+      "mean_next_30_min": 1.0505
+    },
+    {
+      "asset": "TLT",
+      "period": "before 1 Aug 2026",
+      "group": "Random times",
+      "n": 646,
+      "minute_of_post": 1.0384,
+      "next_minute": 1.1146,
+      "mean_next_30_min": 1.0394
+    },
+    {
+      "asset": "TLT",
+      "period": "from 1 Aug 2026",
+      "group": "Announcement-like posts",
+      "n": 23,
+      "minute_of_post": 2.283,
+      "next_minute": 0.9815,
+      "mean_next_30_min": 1.0269
+    },
+    {
+      "asset": "TLT",
+      "period": "from 1 Aug 2026",
+      "group": "Other posts",
+      "n": 136,
+      "minute_of_post": 1.179,
+      "next_minute": 0.985,
+      "mean_next_30_min": 1.0639
+    },
+    {
+      "asset": "TLT",
+      "period": "from 1 Aug 2026",
+      "group": "Random times",
+      "n": 145,
+      "minute_of_post": 1.0993,
+      "next_minute": 1.093,
+      "mean_next_30_min": 1.0162
+    }
+  ],
   "decay": [
     {
       "period": "2025 H1",

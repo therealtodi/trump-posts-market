@@ -197,6 +197,6 @@ def pipeline_diagram():
     box(79, 14, 20, 17, "Decide & evaluate", "P(large move in 30 min)\n-> halve S&P exposure\nSharpe, drawdown,\nturnover, costs")
     arrow(18.6, 34.5, 22.4, 34.5); arrow(18.6, 11.5, 22.4, 11.5)
     arrow(45.6, 34.5, 50.4, 25); arrow(45.6, 11.5, 50.4, 20); arrow(73.6, 22.5, 78.4, 22.5)
-    ax.text(50, 0.6, "Orange: AI and machine-learning components (Lectures 2-5, 9). Every prediction is out of sample.",
+    ax.text(50, 0.6, "Orange: AI and machine-learning components. Every prediction is out of sample.",
             ha="center", fontsize=8, color=INK2)
     _save(fig, "fig0_pipeline.png")

@@ -70,10 +70,10 @@ def to_minute(ts: pd.Series, latency=C.LATENCY_MIN, open_min=OPEN_MIN):
     return day, m
 
 
-def reactions(times: pd.DataFrame, grids: dict, horizons=C.HORIZONS) -> pd.DataFrame:
+def reactions(times: pd.DataFrame, grids: dict, horizons=C.HORIZONS, latency=C.LATENCY_MIN) -> pd.DataFrame:
     """Returns, z-scores and pre-event market state for each row of `times` (columns: ts)."""
     g0 = next(iter(grids.values()))
-    day, m0 = to_minute(times["ts"], open_min=g0.open_min)
+    day, m0 = to_minute(times["ts"], latency=latency, open_min=g0.open_min)
     out = times.copy()
     out["day"], out["m0"] = day.values, m0.values
     maxh = max(horizons)

@@ -83,3 +83,41 @@ def decay(ev, rnd, asset=C.PRIMARY_ASSET, h=C.MAIN_HORIZON):
                      "mean_abs_z_announcements": a[z].abs().mean(),
                      "large_rate_random": (rr[z].abs() > C.LARGE_MOVE_Z).mean()})
     return pd.DataFrame(rows)
+
+
+def value_of_speed(ev, rnd, grids, latencies=(0, 1, 2, 5), assets=("SPY", "TLT"), h=C.MAIN_HORIZON):
+    """How much abnormal movement is left for an investor who acts d minutes after the post.
+
+    For each latency d the 30-minute reaction starts at the first full minute d minutes after the
+    post. Excess = mean |z| after announcement-like posts minus mean |z| at random times.
+    """
+    ann = announcement_mask(ev)
+    rows = []
+    for d in latencies:
+        r = E.reactions(ev[["ts"]].assign(ann=ann.values), {a: grids[a] for a in assets}, horizons=[h, 60], latency=d)
+        p = E.reactions(rnd[["ts"]], {a: grids[a] for a in assets}, horizons=[h, 60], latency=d)
+        for a in assets:
+            z, zr = r[f"z_{a}_{h}"].abs(), p[f"z_{a}_{h}"].abs()
+            rows.append({"asset": a, "latency_min": d, "mean_abs_z_announcements": z[r.ann].mean(),
+                         "mean_abs_z_random": zr.mean(), "excess": z[r.ann].mean() - zr.mean()})
+    out = pd.DataFrame(rows)
+    out["excess_vs_latency0"] = out.groupby("asset")["excess"].transform(lambda s: s / s.iloc[0])
+    return out
+
+
+def early_access_split(ev, rnd, grids, cut="2026-08-01", assets=("SPY", "TLT")):
+    """Abnormal |return| in the minute of the post and over the next 30 minutes, before and after
+    paid early access to the posts became available (1 August 2026)."""
+    ann = announcement_mask(ev)
+    c = pd.Timestamp(cut, tz=C.TZ)
+    rows = []
+    for a in assets:
+        for period, m, mr in [("before 1 Aug 2026", ev.ts < c, rnd.ts < c), ("from 1 Aug 2026", ev.ts >= c, rnd.ts >= c)]:
+            for grp, gm in [("Announcement-like posts", ann & m), ("Other posts", (~ann) & m)]:
+                p = E.abnormal_abs_path(ev[gm], grids[a]).set_index("k")["mean"]
+                rows.append({"asset": a, "period": period, "group": grp, "n": int(gm.sum()),
+                             "minute_of_post": p.loc[-1], "next_minute": p.loc[0], "mean_next_30_min": p.loc[1:30].mean()})
+            pr = E.abnormal_abs_path(rnd[mr], grids[a]).set_index("k")["mean"]
+            rows.append({"asset": a, "period": period, "group": "Random times", "n": int(mr.sum()),
+                         "minute_of_post": pr.loc[-1], "next_minute": pr.loc[0], "mean_next_30_min": pr.loc[1:30].mean()})
+    return pd.DataFrame(rows)
