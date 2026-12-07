@@ -144,10 +144,10 @@ def main():
             bt_.to_csv(C.TABLES / "bloomberg_futures_tests.csv", index=False)
             F.bloomberg_plot(bt_)
             res["bloomberg"] = {"validation": chk, "coverage": cov}
-            import json as _j
-            (C.TABLES / "bloomberg_summary.json").write_text(_j.dumps(res["bloomberg"], indent=2, default=str))
+            (C.TABLES / "bloomberg_summary.json").write_text(json.dumps(res["bloomberg"], indent=2, default=str))
         else:
-            print("   Bloomberg file not found (licensed data, not redistributed): using the saved tables")
+            print("   Bloomberg file not found (licensed data, not redistributed): using the saved results")
+            res["bloomberg"] = json.loads((C.TABLES / "bloomberg_summary.json").read_text())
     F.topic_bars(bytopic)
     res["n_events"] = len(ev); res["n_placebo"] = len(rnd)
     res["event_study"] = es.to_dict("records")
