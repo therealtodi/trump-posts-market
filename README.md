@@ -39,7 +39,7 @@ Runtime: about 10 minutes on a free Colab CPU (verified on 6 December 2026). The
   gives an out-of-sample AUC of 0.71. Adding text does not improve it significantly; text-only
   models fail out of sample (AUC 0.40), a sign of overfitting to regime-specific topics.
 - Economic value: cutting equity exposure for 30 minutes after alerts lowers the Sharpe ratio
-  (1.51 to 1.18 for the model, 1.44 for a simple announcement rule) because flagged windows were,
+  (1.50 to 1.18 for the model, 1.44 for a simple announcement rule) because flagged windows were,
   on average, rebounds. Trading the direction of the move is not profitable.
 - Bloomberg check (June to December 2026, futures around the clock, 605 events, 61% outside US
   regular hours): 30-minute returns of the S&P 500 future and of SPY correlate at 0.996 on the
