@@ -172,3 +172,31 @@ def bloomberg_plot(t):
     axs[0].set_ylabel(f"Large {C.MAIN_HORIZON}-min moves, %"); axs[0].legend(fontsize=8)
     fig.suptitle("Bloomberg futures, June to December 2026: no abnormal reactions, day or night", fontsize=11)
     _save(fig, "fig9_bloomberg.png")
+
+
+def pipeline_diagram():
+    """Where AI enters the workflow (orange = AI / machine-learning components)."""
+    from matplotlib.patches import FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(10, 4.3)); ax.set_xlim(0, 100); ax.set_ylim(0, 44); ax.axis("off")
+
+    def box(x, y, w, h, title, body, ai=False):
+        col = ORANGE if ai else "#4a5b70"
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2",
+                                    fc="#fff4ee" if ai else "#f1f4f8", ec=col, lw=1.6))
+        ax.text(x + w / 2, y + h - 2.6, title, ha="center", va="top", fontsize=9.5, fontweight="bold", color=col)
+        ax.text(x + w / 2, y + h - 6.6, body, ha="center", va="top", fontsize=7.6, color=INK, linespacing=1.35)
+
+    def arrow(x1, y1, x2, y2):
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color="#7a8899", lw=1.3))
+
+    box(1, 27, 17, 15, "Posts", "7,673 Truth Social posts\n(CNN archive, ms timestamps)\n-> 3,588 events")
+    box(1, 4, 17, 15, "Prices", "1-minute bars\nAlpaca ETFs (2025-26)\nBloomberg futures (H2 2026)")
+    box(23, 27, 22, 15, "AI reads the text", "MiniLM embeddings -> PCA\nFinBERT tone\nannouncement detector\nK-means themes", ai=True)
+    box(23, 4, 22, 15, "Market state", "volatility in the last hour\nVIX, time of day\n(+ event study vs placebo)")
+    box(51, 14, 22, 17, "Predict turbulence", "logit benchmarks\nrandom forest, XGBoost\nwalk-forward + embargo\nno look-ahead", ai=True)
+    box(79, 14, 20, 17, "Decide & evaluate", "P(large move in 30 min)\n-> halve S&P exposure\nSharpe, drawdown,\nturnover, costs")
+    arrow(18.6, 34.5, 22.4, 34.5); arrow(18.6, 11.5, 22.4, 11.5)
+    arrow(45.6, 34.5, 50.4, 25); arrow(45.6, 11.5, 50.4, 20); arrow(73.6, 22.5, 78.4, 22.5)
+    ax.text(50, 0.6, "Orange: AI and machine-learning components (Lectures 2-5, 9). Every prediction is out of sample.",
+            ha="center", fontsize=8, color=INK2)
+    _save(fig, "fig0_pipeline.png")

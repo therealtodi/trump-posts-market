@@ -235,6 +235,7 @@ def main(source="alpaca"):
     F.backtest_plot(daily_bh, daily_ai, evp, alert)
 
     F.examples(ev, grids[C.PRIMARY_ASSET])
+    F.pipeline_diagram()
     with open(C.ROOT / "results.json", "w") as f:
         json.dump(res, f, indent=2, default=float)
     print("done ->", C.ROOT / "results.json")
