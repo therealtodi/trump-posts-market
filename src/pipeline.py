@@ -185,6 +185,9 @@ def main(source="alpaca"):
         if ev[tgt].sum() > 30:
             pt = M.walk_forward(ev, emb, tgt, models=["logit_market", "logit_text", "xgb_full"])
             s = M.score_table(pt, tgt); s["subset"] = f"target {tgt}"; rob.append(s)
+    pm = M.walk_forward(ev, emb, TARGET, models=["mlp_full"])
+    s = M.score_table(pm, TARGET); s["subset"] = "neural network (MLP)"; rob.append(s)
+    res["mlp"] = s.round(4).to_dict("records")
     print("   tuned models (hyperparameters chosen on a validation fold inside each training set)")
     tp, chosen = M.tuned_walk_forward(ev, emb, TARGET)
     chosen.to_csv(C.TABLES / "tuning_choices.csv", index=False)

@@ -45,6 +45,12 @@ def add_pca(train_emb, test_emb, k=C.N_PCA):
 def make_model(name):
     if name.startswith("logit"):
         return make_pipeline(StandardScaler(), LogisticRegression(C=0.5, max_iter=2000))
+    if name.startswith("mlp"):
+        # small feed-forward neural network (Lecture 6): two hidden layers, L2 penalty, early stopping
+        from sklearn.neural_network import MLPClassifier
+        return make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(32, 16), alpha=1e-2,
+                             early_stopping=True, validation_fraction=0.2, max_iter=500,
+                             random_state=C.RANDOM_STATE))
     if name.startswith("rf"):
         return RandomForestClassifier(n_estimators=500, min_samples_leaf=20, max_features="sqrt",
                                       n_jobs=-1, random_state=C.RANDOM_STATE)
